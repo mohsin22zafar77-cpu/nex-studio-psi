@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><radialGradient id="bg" cx="78%" cy="45%" r="70%"><stop offset="0" stop-color="#24213b"/><stop offset=".55" stop-color="#11131c"/><stop offset="1" stop-color="#090b10"/></radialGradient><radialGradient id="core"><stop offset="0" stop-color="#e5e0ff"/><stop offset=".35" stop-color="#aaa0e8"/><stop offset="1" stop-color="#7565bb" stop-opacity=".05"/></radialGradient></defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<g fill="none" stroke="#b9adff" opacity=".25"><ellipse cx="905" cy="312" rx="235" ry="92" transform="rotate(-24 905 312)"/><ellipse cx="905" cy="312" rx="235" ry="125" transform="rotate(44 905 312)"/><ellipse cx="905" cy="312" rx="235" ry="158" transform="rotate(90 905 312)"/></g>
+<circle cx="905" cy="312" r="110" fill="url(#core)"/><circle cx="905" cy="312" r="76" fill="#aaa0e8" opacity=".12" stroke="#d9d3ff" stroke-opacity=".5"/><text x="905" y="340" text-anchor="middle" font-family="Arial,sans-serif" font-size="82" font-weight="700" fill="#f3f1ff">N</text>
+<text x="84" y="102" font-family="Arial,sans-serif" font-size="23" font-weight="700" letter-spacing="5" fill="#f1efff">NEXUS<tspan fill="#aaa0e8">.</tspan>STUDIO</text>
+<circle cx="90" cy="190" r="5" fill="#b9adff"/><text x="108" y="197" font-family="Arial,sans-serif" font-size="15" letter-spacing="3" fill="#b9adff">INDEPENDENT DIGITAL STUDIO</text>
+<text x="82" y="302" font-family="Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-3" fill="#f4f5f8">Ideas into experiences.</text>
+<text x="82" y="378" font-family="Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-3" fill="#bcb1ff">Built for what’s next.</text>
+<text x="86" y="470" font-family="Arial,sans-serif" font-size="21" fill="#a9afbd">Strategy  ·  Design  ·  Engineering</text>
+<path d="M84 530H1116" stroke="#fff" stroke-opacity=".14"/><text x="86" y="570" font-family="Arial,sans-serif" font-size="14" letter-spacing="2" fill="#737b89">THOUGHTFUL BY DESIGN. BUILT TO PERFORM.</text>
+</svg>

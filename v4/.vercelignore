@@ -1,0 +1,12 @@
+node_modules
+functions/node_modules
+functions/lib
+v3-preserved
+QA-REPORT*.md
+CHANGELOG*.md
+.env
+.env.*
+!.env.example
+functions/.env
+functions/.env.*
+!functions/.env.example

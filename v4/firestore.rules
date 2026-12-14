@@ -1,0 +1,170 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isClient() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/clients/$(request.auth.uid))
+        && (!('status' in get(/databases/$(database)/documents/clients/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/clients/$(request.auth.uid)).data.status == 'active');
+    }
+    function isEmployee() {
+      return signedIn() && exists(/databases/$(database)/documents/employeeAccounts/$(request.auth.uid))
+        && get(/databases/$(database)/documents/employeeAccounts/$(request.auth.uid)).data.status == 'active';
+    }
+    // Account role documents are provisioned by a trusted operator/server only.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /clients/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update, delete: if isAdmin();
+    }
+    // Employee identity is provisioned only by a trusted admin/server function.
+    match /employeeAccounts/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+    match /leads/{leadId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin();
+    }
+    match /projects/{projectId} {
+      allow read: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /tasks/{taskId} {
+      allow read: if isAdmin() || (isEmployee() && resource.data.assigneeId == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isEmployee()
+        && resource.data.assigneeId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+        && request.resource.data.status in ['new','in_progress','blocked','completed']
+        && request.resource.data.updatedAt == request.time);
+    }
+    match /proposals/{proposalId} {
+      allow get, list: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /invoices/{invoiceId} {
+      allow get, list: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /expenses/{id} { allow read, write: if isAdmin(); }
+    match /team/{id} { allow read, write: if isAdmin(); }
+    match /partners/{id} { allow read, write: if isAdmin(); }
+    match /products/{id} { allow read, write: if isAdmin(); }
+    // Public catalogue: only published products are visible; only admins can manage them.
+    match /storeProducts/{productId} {
+      allow get, list: if isAdmin() || resource.data.status == 'published';
+      allow create, update, delete: if isAdmin();
+    }
+    // Payment orders are created/updated only by trusted Cloud Functions after server-side price lookup and Safepay verification.
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+      // Order/payment state is written exclusively by trusted Cloud Functions (Admin SDK).
+      allow create, update, delete: if false;
+    }
+    match /safepayWebhookEvents/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    // Recruitment applications are public submissions; review and all employment records are private.
+    match /jobPosts/{jobId} {
+      allow get, list: if isAdmin() || resource.data.status == 'published';
+      allow create, update, delete: if isAdmin();
+    }
+    match /applications/{applicationId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin();
+    }
+    match /employees/{id} { allow read, write: if isAdmin(); }
+    match /attendance/{id} {
+      allow read: if isAdmin() || (isEmployee() && resource.data.employeeId == request.auth.uid);
+      allow create: if isAdmin() || (isEmployee() && request.resource.data.employeeId == request.auth.uid
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.keys().hasOnly(['employeeId','employeeName','date','checkIn','checkOut','hours','status','createdAt'])
+        && request.resource.data.hours is number && request.resource.data.hours > 0 && request.resource.data.hours <= 18);
+      allow update, delete: if isAdmin();
+    }
+    match /leaveRequests/{id} {
+      allow read: if isAdmin() || (isEmployee() && resource.data.employeeId == request.auth.uid);
+      allow create: if isAdmin() || (isEmployee() && request.resource.data.employeeId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['employeeId','employeeName','leaveType','startDate','endDate','days','reason','status','createdAt'])
+        && request.resource.data.days is number && request.resource.data.days > 0 && request.resource.data.days <= 90
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 500);
+      allow update, delete: if isAdmin();
+    }
+    match /payroll/{id} {
+      allow read: if isAdmin() || (isEmployee() && resource.data.employeeId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /assets/{id} { allow read, write: if isAdmin(); }
+    match /timeEntries/{id} {
+      allow read: if isAdmin() || (isEmployee() && resource.data.employeeId == request.auth.uid);
+      allow create: if isAdmin() || (isEmployee() && request.resource.data.employeeId == request.auth.uid
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.keys().hasOnly(['employeeId','employeeName','projectId','taskId','workDate','hours','billable','notes','status','checkIn','checkOut','createdAt'])
+        && request.resource.data.hours is number && request.resource.data.hours > 0 && request.resource.data.hours <= 18
+        && request.resource.data.billable == false);
+      allow update, delete: if isAdmin();
+    }
+    match /qualityChecks/{id} { allow read, write: if isAdmin(); }
+    match /changeRequests/{id} { allow read, write: if isAdmin(); }
+    match /onboardingTasks/{id} { allow read, write: if isAdmin(); }
+    match /milestones/{milestoneId} {
+      allow get, list: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    // Client-facing resources are metadata/HTTPS links only; binary uploads must use a separately secured Storage policy.
+    match /projectFiles/{fileId} {
+      allow get, list: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid && resource.data.status == 'published' && resource.data.url is string && resource.data.url.matches('https://.*'));
+      allow create, update, delete: if isAdmin();
+    }
+    match /clientApprovals/{approvalId} {
+      allow get, list: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /approvalDecisions/{decisionId} { allow read: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid); allow write: if false; }
+    match /supportRequests/{requestId} {
+      allow read: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid);
+      allow create: if isClient()
+        && request.resource.data.clientId == request.auth.uid
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() >= 3 && request.resource.data.subject.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 2000
+        && request.resource.data.status == 'open'
+        && request.resource.data.priority == 'normal'
+        && request.resource.data.keys().hasOnly(['clientId','clientEmail','subject','message','status','priority','createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+    match /projectMessages/{messageId} {
+      allow read: if isAdmin() || (isClient() && resource.data.clientId == request.auth.uid);
+      allow create: if isAdmin() || (isClient() && request.resource.data.clientId == request.auth.uid
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.message is string && request.resource.data.message.size() >= 1
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.status == 'unread'
+        && request.resource.data.createdAt == request.time);
+      allow update, delete: if isAdmin();
+    }
+    // Finance, legal and SaaS control-plane records are private to trusted administrators.
+    match /contracts/{id} { allow read, write: if isAdmin(); }
+    match /transactions/{id} { allow read, write: if isAdmin(); }
+    match /budgets/{id} { allow read, write: if isAdmin(); }
+    match /workspaces/{id} { allow read, write: if isAdmin(); }
+    match /subscriptions/{id} { allow read, write: if isAdmin(); }
+    // Append-only operational audit trail: admins can inspect and create events, never rewrite history.
+    match /auditLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if false; }
+    match /systemAlerts/{id} { allow read, update: if isAdmin(); allow create, delete: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
